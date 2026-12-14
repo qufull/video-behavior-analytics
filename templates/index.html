@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Видеоаналитика — Мониторинг в реальном времени</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #e6edf5;
+            --surface: #e8eff7;
+            --surface-light: #f0f5fb;
+            --shadow-dark: #c5d0de;
+            --shadow-light: #ffffff;
+            --blue-start: #2336ef;
+            --blue-end: #1c82f7;
+            --blue-grad: linear-gradient(135deg, var(--blue-start) 0%, var(--blue-end) 100%);
+            --blue-shadow: 0 6px 16px rgba(35, 54, 239, 0.30);
+
+            --text-dark: #374355;
+            --text-mid: #617085;
+            --text-muted: #8c9cb2;
+
+            --green: #10b981;
+            --amber: #f59e0b;
+            --orange: #f97316;
+            --red: #ef4444;
+
+            --neu-out: 8px 8px 16px var(--shadow-dark), -8px -8px 16px var(--shadow-light);
+            --neu-out-sm: 4px 4px 9px var(--shadow-dark), -4px -4px 9px var(--shadow-light);
+            --neu-in: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
+
+            --font-sans: 'Plus Jakarta Sans', -apple-system, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 10%, #eef4fb 0%, #e4ecf5 60%, #dce5f0 100%);
+            color: var(--text-dark);
+            font-family: var(--font-sans);
+            min-height: 100vh;
+            padding: 18px 22px 24px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #c2cedd; border-radius: 99px; }
+
+        .app-shell {
+            max-width: 1440px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        /* ─── Top Command Bar ─── */
+        .top-bar {
+            background: linear-gradient(145deg, #eef4fb, #e3ebf5);
+            border-radius: 22px;
+            box-shadow: var(--neu-out);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .brand { display: flex; align-items: center; gap: 12px; }
+        .brand-logo {
+            width: 40px; height: 40px; border-radius: 13px;
+            background: var(--surface-light); box-shadow: var(--neu-out-sm);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            display: flex; align-items: center; justify-content: center; color: var(--blue-start);
+        }
+        .brand-name { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+        .live-chip {
+            font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+            padding: 2px 8px; border-radius: 99px; background: var(--surface);
+            box-shadow: var(--neu-in); color: var(--green); display: inline-flex; align-items: center; gap: 5px;
+        }
+        .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulseDot 1.6s infinite; }
+        .brand-meta { font-size: 11.5px; color: var(--text-muted); font-weight: 500; }
+
+        .source-bar { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 540px; }
+        .source-input-well {
+            flex: 1; background: var(--surface); box-shadow: var(--neu-in);
+            border-radius: 99px; padding: 8px 14px; display: flex; align-items: center;
+        }
+        .source-input-well input {
+            width: 100%; background: transparent; border: none; outline: none;
+            font-family: var(--font-sans); font-size: 13px; font-weight: 500; color: var(--text-dark);
+        }
+        .source-input-well input::placeholder { color: var(--text-muted); }
+
+        .btn-cta {
+            background: var(--blue-grad); color: #fff; border: none; border-radius: 99px;
+            padding: 9px 16px; font-family: var(--font-sans); font-size: 12.5px; font-weight: 700;
+            cursor: pointer; box-shadow: var(--blue-shadow); white-space: nowrap; transition: transform 0.18s;
+        }
+        .btn-cta:hover { transform: translateY(-1px); }
+
+        .btn-soft {
+            background: var(--surface-light); border: 1px solid rgba(255, 255, 255, 0.75);
+            box-shadow: var(--neu-out-sm); border-radius: 99px; padding: 7px 12px;
+            font-family: var(--font-sans); font-size: 12px; font-weight: 600; color: var(--text-mid);
+            cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+            text-decoration: none; transition: all 0.18s;
+        }
+        .btn-soft:hover { color: var(--blue-start); transform: translateY(-1px); }
+        .btn-soft.active { background: var(--blue-grad); color: #fff; border-color: transparent; box-shadow: var(--blue-shadow); }
+
+        .top-controls { display: flex; align-items: center; gap: 8px; }
+
+        .ribbed-switch {
+            width: 74px; height: 36px; border-radius: 12px; background: #dce5f1; box-shadow: var(--neu-in);
+            position: relative; cursor: pointer; display: flex; align-items: center; padding: 4px; transition: background 0.25s;
+        }
+        .ribbed-switch.on {
+            background: var(--blue-grad);
+            box-shadow: inset 2px 2px 6px rgba(13, 27, 138, 0.4), 0 4px 12px rgba(35, 54, 239, 0.25);
+        }
+        .switch-thumb {
+            width: 28px; height: 28px; border-radius: 9px;
+            background: linear-gradient(145deg, #f8fbff, #e2eaf4); box-shadow: 2px 2px 5px rgba(0,0,0,.18);
+            display: flex; align-items: center; justify-content: center; gap: 2px;
+            transition: transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1); z-index: 2;
+        }
+        .ribbed-switch:not(.on) .switch-thumb { transform: translateX(38px); }
+        .switch-rib { width: 1.5px; height: 11px; background: #cfd9e6; border-radius: 2px; }
+        .switch-lbl { position: absolute; font-size: 9.5px; font-weight: 800; user-select: none; }
+        .switch-lbl.on { right: 9px; color: #fff; opacity: 0; }
+        .switch-lbl.off { left: 8px; color: var(--text-muted); opacity: 1; }
+        .ribbed-switch.on .switch-lbl.on { opacity: 1; }
+        .ribbed-switch.on .switch-lbl.off { opacity: 0; }
+
+        /* ─── Main Workspace ─── */
+        .workspace { display: grid; grid-template-columns: 1fr 315px; gap: 18px; align-items: start; }
+        .streams-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px; }
+
+        .stream-card {
+            background: linear-gradient(145deg, #eef4fb, #e2eaf4); border-radius: 24px;
+            box-shadow: var(--neu-out); border: 1px solid rgba(255, 255, 255, 0.78);
+            padding: 14px; display: flex; flex-direction: column; gap: 10px;
+        }
+        .stream-card.is-critical { box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.65), var(--neu-out); }
+
+        .stream-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .stream-title { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 13px; font-weight: 700; }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+        .dot.critical { background: var(--red); animation: pulseDot 1s infinite; }
+
+        .stream-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+        .mini-btn {
+            height: 29px; min-width: 29px; padding: 0 8px; border-radius: 10px;
+            background: var(--surface-light); border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: var(--neu-out-sm); color: var(--text-mid); font-size: 11px; font-weight: 700;
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer;
+            transition: all 0.16s;
+        }
+        .mini-btn:hover { color: var(--blue-start); }
+        .mini-btn.active { background: var(--blue-grad); color: #fff; }
+        .mini-btn.danger:hover { color: var(--red); }
+
+        .video-well { border-radius: 18px; padding: 4px; background: var(--surface); box-shadow: var(--neu-in); }
+        .video-inner { border-radius: 14px; overflow: hidden; aspect-ratio: 16/9; background: #dce5f1; position: relative; }
+        .video-inner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .draw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 5; pointer-events: none; }
+        .draw-canvas.drawing { pointer-events: auto; cursor: crosshair; background: rgba(35, 54, 239, 0.06); }
+
+        .video-hud-pill {
+            position: absolute; top: 8px; right: 8px; z-index: 4;
+            background: rgba(235, 242, 250, 0.88); backdrop-filter: blur(6px);
+            padding: 3px 9px; border-radius: 99px; font-family: var(--font-mono);
+            font-size: 11px; font-weight: 700; color: var(--text-dark);
+        }
+        .draw-hint-pill {
+            position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 6;
+            background: rgba(35, 54, 239, 0.92); color: #fff; padding: 4px 12px;
+            border-radius: 99px; font-size: 11px; font-weight: 700; display: none; white-space: nowrap;
+        }
+
+        .stream-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+        .chips { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+        .chip {
+            font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 99px;
+            background: var(--surface); box-shadow: var(--neu-in); color: var(--text-muted);
+        }
+        .chip.active { background: var(--blue-grad); color: #fff; box-shadow: 0 3px 8px rgba(35, 54, 239, 0.25); }
+        .chip.count-pill { color: var(--blue-start); background: var(--surface-light); box-shadow: var(--neu-out-sm); }
+
+        .density-tag {
+            font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 4px 10px;
+            border-radius: 99px; background: var(--surface-light); box-shadow: var(--neu-out-sm); color: var(--green);
+        }
+        .density-tag.medium { color: var(--amber); }
+        .density-tag.high { color: var(--orange); }
+        .density-tag.critical { color: var(--red); }
+
+        .sim-select {
+            background: var(--surface-light); border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: var(--neu-out-sm); border-radius: 99px; padding: 4px 9px;
+            font-family: var(--font-sans); font-size: 11px; font-weight: 600; color: var(--text-mid); outline: none; cursor: pointer;
+        }
+
+        .empty-box {
+            grid-column: 1 / -1; background: var(--surface); border-radius: 24px; box-shadow: var(--neu-in);
+            padding: 64px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px;
+        }
+
+        /* ─── Right Sidebar ─── */
+        .sidebar { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 18px; }
+        .side-card {
+            background: linear-gradient(145deg, #eef4fb, #e2eaf4); border-radius: 22px;
+            box-shadow: var(--neu-out); border: 1px solid rgba(255, 255, 255, 0.78); padding: 14px 16px;
+        }
+
+        .summary-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .sum-label { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+        .sum-num { font-family: var(--font-mono); font-size: 25px; font-weight: 800; margin: 2px 0; }
+        .sum-sub { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--blue-start); }
+
+        .donut-wrap { position: relative; width: 92px; height: 92px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+        .donut-svg { width: 92px; height: 92px; transform: rotate(-90deg); }
+        .donut-hub {
+            position: absolute; width: 52px; height: 52px; border-radius: 50%;
+            background: linear-gradient(145deg, #f3f7fc, #e1e9f3);
+            box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-family: var(--font-mono); font-size: 13px; font-weight: 800;
+        }
+
+        .beh-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+        .beh-pill {
+            background: var(--surface); box-shadow: var(--neu-in); border-radius: 11px;
+            padding: 6px 9px; display: flex; align-items: center; justify-content: space-between;
+            font-size: 11px; font-weight: 600; color: var(--text-mid);
+        }
+        .beh-pill span:last-child { font-family: var(--font-mono); font-weight: 800; color: var(--text-dark); }
+        .beh-pill.warn span:last-child { color: var(--orange); }
+        .beh-pill.crit span:last-child { color: var(--red); }
+
+        .sliders-card { display: flex; flex-direction: column; gap: 11px; }
+        .sl-row-head { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: var(--text-mid); margin-bottom: 4px; }
+        .sl-row-head span:last-child { font-family: var(--font-mono); color: var(--text-dark); }
+        .neu-slider-wrap { position: relative; height: 20px; display: flex; align-items: center; }
+        .neu-slider-track { width: 100%; height: 8px; border-radius: 99px; background: #dce5f1; box-shadow: var(--neu-in); overflow: hidden; }
+        .neu-slider-fill { height: 100%; border-radius: 99px; background: var(--blue-grad); }
+        .neu-slider-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 4; }
+        .neu-slider-knob {
+            position: absolute; width: 17px; height: 17px; border-radius: 50%; background: var(--surface-light);
+            box-shadow: 2px 2px 5px var(--shadow-dark), -2px -2px 5px #fff;
+            display: flex; align-items: center; justify-content: center; pointer-events: none; transform: translateX(-50%); z-index: 3;
+        }
+        .neu-slider-knob::after { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--blue-start); }
+
+        .alerts-card { display: flex; flex-direction: column; gap: 8px; max-height: 270px; }
+        .alerts-head { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 700; gap: 6px; }
+        .alerts-badge {
+            font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 2px 8px;
+            border-radius: 99px; background: var(--surface); box-shadow: var(--neu-in); color: var(--red);
+        }
+        .alerts-list { overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 2px; }
+        .alert-item {
+            background: var(--surface); border-radius: 12px; box-shadow: var(--neu-out-sm);
+            border-left: 3px solid var(--red); padding: 7px 10px; cursor: pointer; font-size: 11.5px;
+        }
+        .alert-item.medium { border-left-color: var(--orange); }
+        .alert-item .meta { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin-top: 2px; display: flex; justify-content: space-between; }
+
+        /* Modals */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(226, 234, 244, 0.80); backdrop-filter: blur(10px);
+            z-index: 1000; display: none; align-items: center; justify-content: center; padding: 20px;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-box {
+            width: 100%; max-width: 960px; background: var(--surface-light); border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(60, 80, 110, 0.35); padding: 18px; display: flex; flex-direction: column; gap: 12px;
+            max-height: 88vh; overflow: hidden;
+        }
+        .modal-box img.full-img { width: 100%; border-radius: 16px; aspect-ratio: 16/9; object-fit: contain; background: #cfd9e6; }
+
+        .incidents-table-wrap { overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .inc-card {
+            background: var(--surface); border-radius: 16px; box-shadow: var(--neu-out-sm); padding: 10px 14px;
+            display: grid; grid-template-columns: 110px 1fr auto; gap: 12px; align-items: center;
+        }
+        .inc-card img { width: 110px; height: 62px; object-fit: cover; border-radius: 10px; background: #d4deeb; }
+
+
+
+        /* City Schematic Map Modal */
+        .city-map-canvas {
+            position: relative; width: 100%; height: 360px; border-radius: 18px;
+            background: radial-gradient(circle at 30% 30%, #f1f6fc, #dde6f2);
+            box-shadow: var(--neu-in); overflow: hidden;
+            background-image: linear-gradient(rgba(35,54,239,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(35,54,239,0.06) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        .map-pin {
+            position: absolute; transform: translate(-50%, -50%); cursor: pointer;
+            background: var(--surface-light); border-radius: 14px; padding: 6px 11px;
+            box-shadow: var(--neu-out-sm); border: 1.5px solid var(--green);
+            font-size: 11.5px; font-weight: 700; display: flex; align-items: center; gap: 6px;
+            transition: transform 0.18s;
+        }
+        .map-pin:hover { transform: translate(-50%, -50%) scale(1.06); }
+        .map-pin.crit { border-color: var(--red); background: #fff1f2; color: var(--red); animation: pulseDot 1.2s infinite; }
+
+        @keyframes pulseDot { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.3); opacity: 0.5; } }
+        @media (max-width: 1080px) { .workspace { grid-template-columns: 1fr; } .sidebar { position: static; } }
+        @media (max-width: 720px) { body { padding: 12px; } .streams-grid { grid-template-columns: 1fr; } .source-bar { max-width: 100%; width: 100%; } }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+
+    <header class="top-bar">
+        <div class="brand">
+            <div class="brand-logo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                    <circle cx="12" cy="13" r="4"/>
+                </svg>
+            </div>
+            <div>
+                <div class="brand-name">Видеоаналитика <span class="live-chip"><span class="live-dot"></span> LIVE</span></div>
+                <div class="brand-meta" id="sys-meta">YOLOv8 + Pose • ByteTrack</div>
+            </div>
+        </div>
+
+        <div class="source-bar">
+            <div class="source-input-well">
+                <input type="text" id="input-source" placeholder="0 (камера), rtsp:// или путь к видео" onkeydown="if(event.key==='Enter') addStreamFromInput()">
+            </div>
+            <button class="btn-cta" onclick="addStreamFromInput()">Запустить</button>
+            <button class="btn-soft" onclick="startStreamRequest('0', 'webcam_0')">📷 Камера</button>
+            <button class="btn-soft" onclick="document.getElementById('video-upload').click()">📁 MP4</button>
+            <input type="file" id="video-upload" accept=".mp4,.avi,.mov,.mkv,.webm,.m4v" style="display:none" onchange="uploadVideoFile(this)">
+        </div>
+
+        <div class="top-controls">
+            <div style="display:flex; align-items:center; gap:6px;" title="Авто-улучшение (Ночь/Туман/Дождь)">
+                <span style="font-size:11px; font-weight:700; color:var(--text-mid);">Фильтры</span>
+                <div class="ribbed-switch on" id="global-enhance-switch" onclick="toggleGlobalEnhance()">
+                    <div class="switch-thumb"><span class="switch-rib"></span><span class="switch-rib"></span><span class="switch-rib"></span></div>
+                    <span class="switch-lbl on">ON</span><span class="switch-lbl off">OFF</span>
+                </div>
+            </div>
+            <button class="btn-soft" onclick="openMapModal()" title="Карта камер города">🗺 Карта</button>
+            <button class="btn-soft active" id="btn-heatmap" onclick="toggleGlobalHeatmap()">🔥 Карта тепла</button>
+            <button class="btn-soft active" id="btn-pose" onclick="toggleGlobalPose()" title="Скелетный анализ YOLOv8-pose">🦴 Поза</button>
+            <button class="btn-soft" id="btn-audio" onclick="toggleAudioAlert()">🔇</button>
+        </div>
+    </header>
+
+
+
+    <main class="workspace">
+        <section class="streams-grid" id="streams-grid">
+            <div class="empty-box" id="empty-box">
+                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="var(--blue-start)" stroke-width="1.6" style="opacity:.7">
+                    <path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>
+                </svg>
+                <div style="font-size:15px; font-weight:700;">Нет активных видеопотоков</div>
+                <div style="font-size:12.5px; color:var(--text-muted);">Нажмите <b>📷 Камера</b>, загрузите <b>📁 MP4</b> или выберите тестовое видео:</div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:4px;">
+                    <button class="btn-soft" onclick="startStreamRequest('test_data/people_test.mp4', 'pedestrian_cam')">▶ Тест: people_test.mp4</button>
+                    <button class="btn-soft" onclick="startStreamRequest('test_data/crowd_test.mp4', 'street_cam')">▶ Тест: crowd_test.mp4</button>
+                </div>
+            </div>
+        </section>
+
+        <aside class="sidebar">
+            <div class="side-card summary-card">
+                <div>
+                    <div class="sum-label">В кадре</div>
+                    <div class="sum-num" id="sum-people">0 чел.</div>
+                    <div class="sum-sub" id="sum-fps">0.0 FPS • 0 поток.</div>
+                </div>
+                <div class="donut-wrap">
+                    <svg class="donut-svg" viewBox="0 0 100 100">
+                        <defs><linearGradient id="dGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#2336ef"/><stop offset="100%" stop-color="#1c82f7"/></linearGradient></defs>
+                        <circle cx="50" cy="50" r="40" fill="none" stroke="#d5dfec" stroke-width="7"/>
+                        <circle id="donut-arc" cx="50" cy="50" r="40" fill="none" stroke="url(#dGrad)" stroke-width="7" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3" style="transition: stroke-dashoffset 0.4s ease;"/>
+                    </svg>
+                    <div class="donut-hub" id="donut-pct">0%</div>
+                </div>
+            </div>
+
+            <div class="side-card">
+                <div class="sl-row-head" style="margin-bottom:7px;">
+                    <span>Поведение объектов</span>
+                    <span id="beh-dom" style="color:var(--blue-start);">—</span>
+                </div>
+                <div class="beh-grid">
+                    <div class="beh-pill"><span>🚶 Ходьба</span><span id="b-walk">0</span></div>
+                    <div class="beh-pill"><span>🧍 Стоят</span><span id="b-stay">0</span></div>
+                    <div class="beh-pill warn"><span>🏃 Бег</span><span id="b-run">0</span></div>
+                    <div class="beh-pill warn"><span>⏱ Ожидание</span><span id="b-loit">0</span></div>
+                    <div class="beh-pill warn"><span>🙌 Руки / Драка</span><span id="b-aggr">0</span></div>
+                    <div class="beh-pill crit"><span>⚠ Падения / Багаж</span><span id="b-crit">0</span></div>
+                </div>
+            </div>
+
+            <div class="side-card sliders-card">
+                <div>
+                    <div class="sl-row-head"><span>Порог YOLO</span><span id="conf-slider-val">25%</span></div>
+                    <div class="neu-slider-wrap">
+                        <div class="neu-slider-track"><div class="neu-slider-fill" id="conf-slider-fill" style="width:19%"></div></div>
+                        <input type="range" class="neu-slider-input" id="conf-slider" min="10" max="90" value="25" oninput="onSl('conf',this.value,10,90,'%')" onchange="commitGlobal({conf:this.value/100})">
+                        <div class="neu-slider-knob" id="conf-slider-knob" style="left:19%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="sl-row-head"><span>Порог тревоги толпы</span><span id="crit-slider-val">30 чел</span></div>
+                    <div class="neu-slider-wrap">
+                        <div class="neu-slider-track"><div class="neu-slider-fill" id="crit-slider-fill" style="width:49%"></div></div>
+                        <input type="range" class="neu-slider-input" id="crit-slider" min="1" max="60" value="30" oninput="onSl('crit',this.value,1,60,' чел')" onchange="commitGlobal({crowd_critical:Number(this.value)})">
+                        <div class="neu-slider-knob" id="crit-slider-knob" style="left:49%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="side-card alerts-card">
+                <div class="alerts-head">
+                    <span>⚠ События</span>
+                    <div style="display:flex; gap:5px; align-items:center;">
+                        <button class="mini-btn" onclick="openIncidentsModal()" title="Архив инцидентов и видеоклипы">🎬 Архив</button>
+                        <a class="mini-btn" href="/api/incidents/export" title="Скачать отчёт CSV">⬇ CSV</a>
+                        <span class="alerts-badge" id="alerts-count">0</span>
+                    </div>
+                </div>
+                <div class="alerts-list" id="alerts-list">
+                    <div id="alerts-empty" style="text-align:center; padding:20px 8px; font-size:12px; color:var(--text-muted);">Тревог нет</div>
+                </div>
+            </div>
+        </aside>
+    </main>
+</div>
+
+<!-- Fullscreen Modal -->
+<div class="modal-overlay" id="fullscreen-modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong id="modal-title" style="font-family:var(--font-mono); font-size:14px;">Камера</strong>
+            <button class="btn-soft" onclick="closeModal()">Закрыть ✕</button>
+        </div>
+        <img class="full-img" id="modal-img" src="" alt="Fullscreen">
+    </div>
+</div>
+
+<!-- Incidents Archive Modal -->
+<div class="modal-overlay" id="incidents-modal" onclick="if(event.target===this) closeIncidentsModal()">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <strong style="font-size:15px;">🎬 Журнал инцидентов (SQLite + Видеоклипы + Active Learning)</strong>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <input type="text" id="webhook-url-input" placeholder="Webhook URL (Telegram / Slack)" style="background:var(--surface);border:none;box-shadow:var(--neu-in);border-radius:99px;padding:6px 12px;font-size:12px;outline:none;width:210px;">
+                <button class="btn-soft" onclick="saveWebhook()">Сохранить</button>
+                <a class="btn-soft" href="/api/incidents/report" target="_blank">📄 Сводка смены</a>
+                <a class="btn-soft" href="/api/incidents/export">⬇ Экспорт CSV</a>
+                <button class="btn-soft" onclick="closeIncidentsModal()">Закрыть ✕</button>
+            </div>
+        </div>
+        <div class="incidents-table-wrap" id="incidents-list"></div>
+    </div>
+</div>
+
+<!-- City Sector Map Modal -->
+<div class="modal-overlay" id="city-map-modal" onclick="if(event.target===this) closeMapModal()">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:15px;">🗺 Оперативная схема камер города</strong>
+            <button class="btn-soft" onclick="closeMapModal()">Закрыть ✕</button>
+        </div>
+        <div class="city-map-canvas" id="city-map-canvas"></div>
+    </div>
+</div>
+
+<script>
+    const state = {
+        streams: new Map(),
+        enhance: true,
+        heatmap: true,
+        pose: true,
+        audio: false,
+        audioCtx: null,
+        seenAlerts: new Set(),
+        drawMode: null, // { sid, type: 'zone' | 'line', pts: [] }
+    };
+
+    function onSl(prefix, val, min, max, suffix) {
+        const pct = ((val - min) / (max - min)) * 100;
+        document.getElementById(`${prefix}-slider-fill`).style.width = `${pct}%`;
+        document.getElementById(`${prefix}-slider-knob`).style.left = `${pct}%`;
+        document.getElementById(`${prefix}-slider-val`).textContent = `${val}${suffix}`;
+    }
+    onSl('conf', 25, 10, 90, '%');
+    onSl('crit', 30, 1, 60, ' чел');
+
+    async function commitGlobal(payload) {
+        await fetch('/api/global/settings', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        });
+    }
+
+    async function toggleGlobalEnhance() {
+        state.enhance = !state.enhance;
+        document.getElementById('global-enhance-switch').classList.toggle('on', state.enhance);
+        await commitGlobal({ enable_enhancement: state.enhance });
+    }
+
+    async function toggleGlobalHeatmap() {
+        state.heatmap = !state.heatmap;
+        document.getElementById('btn-heatmap').classList.toggle('active', state.heatmap);
+        await commitGlobal({ show_heatmap: state.heatmap });
+    }
+
+    async function toggleGlobalPose() {
+        state.pose = !state.pose;
+        document.getElementById('btn-pose').classList.toggle('active', state.pose);
+        await commitGlobal({ enable_pose: state.pose });
+    }
+
+    function toggleAudioAlert() {
+        state.audio = !state.audio;
+        if (state.audio && !state.audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) state.audioCtx = new Ctx();
+        }
+        const btn = document.getElementById('btn-audio');
+        btn.textContent = state.audio ? '🔊' : '🔇';
+        btn.classList.toggle('active', state.audio);
+        if (state.audio) playBeep();
+    }
+
+    function playBeep() {
+        if (!state.audio || !state.audioCtx) return;
+        try {
+            if (state.audioCtx.state === 'suspended') state.audioCtx.resume();
+            const o = state.audioCtx.createOscillator();
+            const g = state.audioCtx.createGain();
+            o.frequency.setValueAtTime(760, state.audioCtx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(420, state.audioCtx.currentTime + 0.16);
+            g.gain.setValueAtTime(0.12, state.audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.005, state.audioCtx.currentTime + 0.16);
+            o.connect(g); g.connect(state.audioCtx.destination);
+            o.start(); o.stop(state.audioCtx.currentTime + 0.18);
+        } catch (e) {}
+    }
+
+    async function addStreamFromInput() {
+        const src = document.getElementById('input-source').value.trim();
+        if (!src) return;
+        await startStreamRequest(src, null);
+        document.getElementById('input-source').value = '';
+    }
+
+    async function startStreamRequest(source, streamId) {
+        const res = await fetch('/api/streams/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ source, stream_id: streamId, loop: true, enable_enhancement: state.enhance })
+        });
+        const data = await res.json();
+        if (!res.ok) alert(data.error || 'Ошибка запуска');
+    }
+
+    async function uploadVideoFile(input) {
+        if (!input.files || !input.files[0]) return;
+        const fd = new FormData();
+        fd.append('file', input.files[0]);
+        try {
+            const res = await fetch('/api/streams/upload', { method: 'POST', body: fd });
+            const data = await res.json();
+            if (!res.ok) alert(data.error || 'Ошибка загрузки');
+        } finally { input.value = ''; }
+    }
+
+    async function updateStreamSetting(sid, payload) {
+        await fetch(`/api/streams/${encodeURIComponent(sid)}/settings`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+        });
+    }
+
+    async function removeStream(sid) {
+        await fetch(`/api/streams/${encodeURIComponent(sid)}`, { method: 'DELETE' });
+        document.getElementById(`sc-${sid}`)?.remove();
+        state.streams.delete(sid);
+    }
+
+    function downloadSnapshot(sid) {
+        const a = document.createElement('a');
+        a.href = `/api/stream/${encodeURIComponent(sid)}/snapshot`;
+        a.download = `snapshot_${sid}_${Date.now()}.jpg`;
+        a.click();
+    }
+
+    function openModal(sid) {
+        document.getElementById('modal-title').textContent = `Камера: ${sid}`;
+        document.getElementById('modal-img').src = `/video_feed/${encodeURIComponent(sid)}`;
+        document.getElementById('fullscreen-modal').classList.add('open');
+    }
+    function closeModal() {
+        document.getElementById('fullscreen-modal').classList.remove('open');
+        document.getElementById('modal-img').src = '';
+    }
+
+    async function openIncidentsModal() {
+        document.getElementById('incidents-modal').classList.add('open');
+        const res = await fetch('/api/incidents');
+        const rows = (await res.json()).incidents || [];
+        const box = document.getElementById('incidents-list');
+        if (!rows.length) {
+            box.innerHTML = '<div style="padding:30px;text-align:center;color:var(--text-muted)">Инцидентов пока нет</div>';
+            return;
+        }
+        box.innerHTML = rows.map(r => `
+            <div class="inc-card">
+                ${r.thumb_file ? `<img src="/api/clips/${encodeURIComponent(r.thumb_file)}" alt="clip">` : '<div style="width:110px;height:62px;border-radius:10px;background:#dce5f1"></div>'}
+                <div>
+                    <div style="font-size:13px;font-weight:700">${esc(r.message)}</div>
+                    <div style="font-size:11px;font-family:var(--font-mono);color:var(--text-muted);margin-top:3px">
+                        ${esc(r.stream_id)} • ${esc(r.timestamp)} • ${r.people_count} чел. • [${esc(r.severity)}]
+                    </div>
+                </div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">
+                    <button class="mini-btn ${r.feedback==='confirmed'?'active':''}" onclick="sendFeedback(${r.id},'confirmed')" title="Подтвердить инцидент">✔</button>
+                    <button class="mini-btn danger ${r.feedback==='false_positive'?'active':''}" onclick="sendFeedback(${r.id},'false_positive')" title="Ложное срабатывание (в датасет)">✖ Ложная</button>
+                    ${r.clip_file ? `<a class="btn-soft" href="/api/clips/${encodeURIComponent(r.clip_file)}" target="_blank">🎬 MP4</a>` : ''}
+                </div>
+            </div>
+        `).join('');
+    }
+    function closeIncidentsModal() { document.getElementById('incidents-modal').classList.remove('open'); }
+
+    function openMapModal() {
+        document.getElementById('city-map-modal').classList.add('open');
+        renderCityMap();
+    }
+    function closeMapModal() { document.getElementById('city-map-modal').classList.remove('open'); }
+    function renderCityMap() {
+        const box = document.getElementById('city-map-canvas');
+        if (!box) return;
+        const list = Array.from(state.streams.values());
+        if (!list.length) {
+            box.innerHTML = '<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-muted)">Нет подключённых камер</div>';
+            return;
+        }
+        box.innerHTML = list.map(s => {
+            const pos = s.map_pos || [35, 45];
+            const crit = s.density === 'critical' || s.alert;
+            return `<div class="map-pin ${crit?'crit':''}" style="left:${pos[0]}%;top:${pos[1]}%" onclick="closeMapModal();document.getElementById('sc-${esc(s.stream_id)}')?.scrollIntoView({behavior:'smooth',block:'center'})">
+                <span>${crit?'🔴':'🟢'}</span>
+                <span>${esc(s.sector || s.stream_id)} (${s.people_count||0})</span>
+            </div>`;
+        }).join('');
+    }
+
+    async function sendFeedback(incId, fb) {
+        await fetch(`/api/incidents/${incId}/feedback`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ feedback: fb })
+        });
+        openIncidentsModal();
+    }
+
+    async function saveWebhook() {
+        const url = document.getElementById('webhook-url-input').value.trim();
+        await fetch('/api/webhook', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url })
+        });
+        alert(url ? 'Webhook сохранён!' : 'Webhook отключён.');
+    }
+
+    // ─── Interactive Zone / Line / Ignore Mask / Homography Drawing ───
+    function startDrawing(sid, type) {
+        const canvas = document.getElementById(`cvs-${sid}`);
+        const hint = document.getElementById(`hint-${sid}`);
+        if (!canvas) return;
+        if (state.drawMode && state.drawMode.sid === sid && state.drawMode.type === type) {
+            saveDrawing(sid);
+            return;
+        }
+        state.drawMode = { sid, type, pts: [] };
+        canvas.width = canvas.clientWidth;
+        canvas.height = canvas.clientHeight;
+        canvas.classList.add('drawing');
+        hint.style.display = 'block';
+        const hints = {
+            zone: 'Кликайте точки запретной зоны (3+), затем снова нажмите ✏️',
+            ignore: 'Кликайте точки маски игнорирования (3+), затем снова 🚫',
+            line: 'Кликните 2 точки линии подсчёта',
+            homo: 'Кликните 4 угла прямоугольника пола (ЛВ → ПВ → ПН → ЛН)'
+        };
+        hint.textContent = hints[type] || '';
+    }
+
+    async function clearZones(sid) {
+        state.drawMode = null;
+        const canvas = document.getElementById(`cvs-${sid}`);
+        if (canvas) {
+            canvas.classList.remove('drawing');
+            canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        }
+        const hint = document.getElementById(`hint-${sid}`);
+        if (hint) hint.style.display = 'none';
+        await fetch(`/api/streams/${encodeURIComponent(sid)}/zones`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ forbidden_polygon: [], counting_line: [], ignore_polygon: [], homography_points: [], reset_counts: true })
+        });
+    }
+
+    async function saveDrawing(sid) {
+        const dm = state.drawMode;
+        if (!dm || dm.sid !== sid) return;
+        let payload = null;
+        if (dm.type === 'zone' && dm.pts.length >= 3) payload = { forbidden_polygon: dm.pts };
+        else if (dm.type === 'ignore' && dm.pts.length >= 3) payload = { ignore_polygon: dm.pts };
+        else if (dm.type === 'line' && dm.pts.length === 2) payload = { counting_line: dm.pts, reset_counts: true };
+        else if (dm.type === 'homo' && dm.pts.length === 4) {
+            const dims = prompt('Введите реальные размеры калибруемой области в метрах (Ширина x Высота):', '6x6');
+            let rw = 6, rh = 6;
+            if (dims && dims.includes('x')) {
+                const parts = dims.toLowerCase().split('x');
+                rw = parseFloat(parts[0]) || 6;
+                rh = parseFloat(parts[1]) || 6;
+            }
+            payload = { homography_points: dm.pts, real_width_m: rw, real_height_m: rh };
+        }
+
+        state.drawMode = null;
+        const canvas = document.getElementById(`cvs-${sid}`);
+        if (canvas) {
+            canvas.classList.remove('drawing');
+            canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        }
+        const hint = document.getElementById(`hint-${sid}`);
+        if (hint) hint.style.display = 'none';
+        if (payload) {
+            await fetch(`/api/streams/${encodeURIComponent(sid)}/zones`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+            });
+        }
+    }
+
+    function onCanvasClick(sid, ev) {
+        const dm = state.drawMode;
+        if (!dm || dm.sid !== sid) return;
+        const cvs = ev.currentTarget;
+        const rect = cvs.getBoundingClientRect();
+        const nx = (ev.clientX - rect.left) / rect.width;
+        const ny = (ev.clientY - rect.top) / rect.height;
+        dm.pts.push([nx, ny]);
+
+        const ctx = cvs.getContext('2d');
+        ctx.clearRect(0, 0, cvs.width, cvs.height);
+        const colors = { zone: '#ef4444', ignore: '#94a3b8', line: '#f59e0b', homo: '#06b6d4' };
+        ctx.strokeStyle = colors[dm.type] || '#ef4444';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        dm.pts.forEach((p, idx) => {
+            const x = p[0] * cvs.width, y = p[1] * cvs.height;
+            if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(x - 3, y - 3, 6, 6);
+        });
+        if (dm.type !== 'line' && dm.pts.length >= 3) ctx.closePath();
+        ctx.stroke();
+
+        if ((dm.type === 'line' && dm.pts.length === 2) || (dm.type === 'homo' && dm.pts.length === 4)) {
+            saveDrawing(sid);
+        }
+    }
+
+    // ─── Telemetry Rendering (SSE + fallback) ───
+    let latestHealthSuffix = '';
+    function render(data) {
+        const streams = data.streams || [];
+        document.getElementById('sys-meta').textContent = `${data.model || 'YOLOv8'} • ${(data.device || 'CPU').toUpperCase()}${latestHealthSuffix}`;
+
+        let ppl = 0, fpsSum = 0, maxPct = 0;
+        const beh = { walking: 0, standing: 0, running: 0, loitering: 0, aggr: 0, crit: 0 };
+        streams.forEach(s => {
+            ppl += s.people_count || 0;
+            fpsSum += s.fps || 0;
+            if ((s.density_pct || 0) > maxPct) maxPct = s.density_pct || 0;
+            const bc = s.behavior?.counts || {};
+            beh.walking += bc.walking || 0;
+            beh.standing += bc.standing || 0;
+            beh.running += bc.running || 0;
+            beh.loitering += bc.loitering || 0;
+            beh.aggr += (bc.hands_up || 0) + (bc.fighting || 0) + (bc.erratic || 0);
+            beh.crit += (bc.fallen || 0) + (s.behavior?.abandoned_count || 0);
+        });
+
+        document.getElementById('b-walk').textContent = beh.walking;
+        document.getElementById('b-stay').textContent = beh.standing;
+        document.getElementById('b-run').textContent = beh.running;
+        document.getElementById('b-loit').textContent = beh.loitering;
+        document.getElementById('b-aggr').textContent = beh.aggr;
+        document.getElementById('b-crit').textContent = beh.crit;
+        document.getElementById('beh-dom').textContent = streams[0]?.behavior?.dominant_ru || '—';
+
+        const avgFps = streams.length ? fpsSum / streams.length : 0;
+        document.getElementById('sum-people').textContent = `${ppl} чел.`;
+        document.getElementById('sum-fps').textContent = `${avgFps.toFixed(1)} FPS • ${streams.length} поток.`;
+
+        const pct = Math.max(0, Math.min(100, maxPct));
+        document.getElementById('donut-pct').textContent = `${pct}%`;
+        document.getElementById('donut-arc').style.strokeDashoffset = 251.3 * (1 - pct / 100);
+
+        document.getElementById('empty-box').style.display = streams.length === 0 ? 'flex' : 'none';
+
+        const active = new Set();
+        streams.forEach(s => {
+            active.add(s.stream_id);
+            if (!state.streams.has(s.stream_id)) createCard(s);
+            else updateCard(s);
+            state.streams.set(s.stream_id, s);
+        });
+        for (const sid of Array.from(state.streams.keys())) {
+            if (!active.has(sid)) {
+                document.getElementById(`sc-${sid}`)?.remove();
+                state.streams.delete(sid);
+            }
+        }
+    }
+
+    function createCard(s) {
+        const grid = document.getElementById('streams-grid');
+        const card = document.createElement('div');
+        card.className = 'stream-card';
+        card.id = `sc-${s.stream_id}`;
+        const id = esc(s.stream_id);
+
+        card.innerHTML = `
+            <div class="stream-head">
+                <div class="stream-title">
+                    <span class="dot" id="dot-${id}"></span>
+                    <span>${id}</span>
+                    <span class="chip" id="sec-${id}" style="font-family:var(--font-sans)">${esc(s.sector || 'Сектор')}</span>
+                </div>
+                <div class="stream-actions">
+                    <button class="mini-btn" id="cmp-${id}" title="Сравнение До/После" onclick="toggleCompare('${id}')">⚖ До/После</button>
+                    <button class="mini-btn" title="Запретная зона" onclick="startDrawing('${id}','zone')">✏️ Зона</button>
+                    <button class="mini-btn" title="Маска игнорирования" onclick="startDrawing('${id}','ignore')">🚫 Маска</button>
+                    <button class="mini-btn" title="Линия подсчёта" onclick="startDrawing('${id}','line')">📏 Линия</button>
+                    <button class="mini-btn" title="Калибровка пола (4 точки -> м²)" onclick="startDrawing('${id}','homo')">📐 Перспектива</button>
+                    <button class="mini-btn" title="Очистить зоны" onclick="clearZones('${id}')">🧹</button>
+                    <button class="mini-btn" id="pbtn-${id}" title="Пауза" onclick="togglePause('${id}')">⏸</button>
+                    <button class="mini-btn" title="Снимок" onclick="downloadSnapshot('${id}')">📷</button>
+                    <button class="mini-btn" title="На весь экран" onclick="openModal('${id}')">⛶</button>
+                    <button class="mini-btn danger" title="Удалить" onclick="removeStream('${id}')">✕</button>
+                </div>
+            </div>
+
+            <div class="video-well">
+                <div class="video-inner">
+                    <img src="/video_feed/${encodeURIComponent(s.stream_id)}" alt="${id}">
+                    <canvas class="draw-canvas" id="cvs-${id}" onclick="onCanvasClick('${id}', event)"></canvas>
+                    <span class="video-hud-pill" id="hud-${id}">0 чел. • 0.0 FPS</span>
+                    <span class="draw-hint-pill" id="hint-${id}"></span>
+                </div>
+            </div>
+
+            <div class="stream-foot">
+                <div class="chips">
+                    <span class="chip" id="cn-${id}">🌙 Ночь</span>
+                    <span class="chip" id="cf-${id}">🌫️ Туман</span>
+                    <span class="chip" id="cr-${id}">🌧️ Дождь</span>
+                    <span class="chip count-pill" id="io-${id}" style="display:none">IN:0 OUT:0</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <select class="sim-select" onchange="updateStreamSetting('${id}', {simulate: this.value})">
+                        <option value="none">Оригинал</option>
+                        <option value="night">Тест: Ночь</option>
+                        <option value="fog">Тест: Туман</option>
+                        <option value="rain">Тест: Дождь</option>
+                    </select>
+                    <span class="density-tag" id="den-${id}">НИЗКАЯ</span>
+                </div>
+            </div>
+        `;
+        grid.appendChild(card);
+        updateCard(s);
+    }
+
+    function updateCard(s) {
+        const id = s.stream_id;
+        const card = document.getElementById(`sc-${id}`);
+        if (!card) return;
+        const crit = s.density === 'critical' || s.alert;
+        card.classList.toggle('is-critical', crit);
+        document.getElementById(`dot-${id}`)?.classList.toggle('critical', crit);
+
+        const hud = document.getElementById(`hud-${id}`);
+        if (hud) hud.textContent = `${s.people_count || 0} чел. • ${Number(s.fps || 0).toFixed(1)} FPS`;
+
+        const den = document.getElementById(`den-${id}`);
+        if (den) {
+            den.className = `density-tag ${s.density || 'low'}`;
+            den.textContent = ({ low: 'НИЗКАЯ', medium: 'СРЕДНЯЯ', high: 'ВЫСОКАЯ', critical: 'КРИТИЧНО' })[s.density] || 'НОРМА';
+        }
+
+        const c = s.conditions || {};
+        document.getElementById(`cn-${id}`)?.classList.toggle('active', !!c.night);
+        document.getElementById(`cf-${id}`)?.classList.toggle('active', !!c.fog);
+        document.getElementById(`cr-${id}`)?.classList.toggle('active', !!c.rain);
+        document.getElementById(`pbtn-${id}`)?.classList.toggle('active', !!s.settings?.paused);
+        document.getElementById(`cmp-${id}`)?.classList.toggle('active', !!s.settings?.compare_mode);
+
+        const io = document.getElementById(`io-${id}`);
+        if (io && s.zones) {
+            const hasLine = (s.zones.counting_line || []).length === 2;
+            const pps = s.zones.people_per_sqm;
+            if (hasLine || pps != null) {
+                io.style.display = 'inline-block';
+                let txt = hasLine ? `Вход:${s.zones.in_count || 0} Выход:${s.zones.out_count || 0}` : '';
+                if (pps != null) txt += (txt ? ' • ' : '') + `${pps} ч/м²`;
+                io.textContent = txt;
+            } else {
+                io.style.display = 'none';
+            }
+        }
+        if (document.getElementById('city-map-modal').classList.contains('open')) renderCityMap();
+    }
+
+    async function togglePause(sid) {
+        const cur = state.streams.get(sid);
+        await updateStreamSetting(sid, { paused: !(cur?.settings?.paused) });
+    }
+    async function toggleCompare(sid) {
+        const cur = state.streams.get(sid);
+        await updateStreamSetting(sid, { compare_mode: !(cur?.settings?.compare_mode) });
+    }
+
+    async function fetchAlerts() {
+        try {
+            const res = await fetch('/api/alerts');
+            if (!res.ok) return;
+            const list = (await res.json()).alerts || [];
+            document.getElementById('alerts-count').textContent = list.length;
+            const box = document.getElementById('alerts-list');
+            const empty = document.getElementById('alerts-empty');
+            let ring = false;
+
+            list.slice(0, 20).forEach(a => {
+                const k = `${a.id || a.timestamp}_${a.stream_id}`;
+                if (!state.seenAlerts.has(k)) {
+                    state.seenAlerts.add(k);
+                    ring = true;
+                    const div = document.createElement('div');
+                    div.className = `alert-item ${a.severity === 'medium' ? 'medium' : ''}`;
+                    div.innerHTML = `
+                        <div>${esc(a.alert_message || 'Тревога')}</div>
+                        <div class="meta">
+                            <span>${esc(a.stream_id)} • ${(a.timestamp || '').slice(11, 19)}</span>
+                            ${a.clip_file ? `<a href="/api/clips/${encodeURIComponent(a.clip_file)}" target="_blank" style="color:var(--blue-start);text-decoration:none" onclick="event.stopPropagation()">🎬 Клип</a>` : ''}
+                        </div>
+                    `;
+                    div.onclick = () => document.getElementById(`sc-${a.stream_id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    if (empty) empty.style.display = 'none';
+                    box.insertBefore(div, box.firstChild);
+                }
+            });
+            if (ring && state.seenAlerts.size > 0) playBeep();
+        } catch (e) {}
+    }
+
+    function esc(s) {
+        return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // SSE Real-time Telemetry + fallback
+    function initTelemetryStream() {
+        if (window.EventSource) {
+            const es = new EventSource('/api/stream_events');
+            es.onmessage = (ev) => {
+                try { render(JSON.parse(ev.data)); } catch (e) {}
+            };
+            es.onerror = () => {
+                es.close();
+                setInterval(async () => {
+                    try { const r = await fetch('/api/stats'); if (r.ok) render(await r.json()); } catch (e) {}
+                }, 900);
+            };
+        } else {
+            setInterval(async () => {
+                try { const r = await fetch('/api/stats'); if (r.ok) render(await r.json()); } catch (e) {}
+            }, 900);
+        }
+    }
+
+    async function fetchHealth() {
+        try {
+            const res = await fetch('/api/health');
+            if (!res.ok) return;
+            const h = await res.json();
+            const meta = document.getElementById('sys-meta');
+            if (!meta) return;
+            const gpuShort = h.gpu_mem ? `VRAM ${(h.gpu_mem.used_mb / 1024).toFixed(1)}G` : '';
+            const batchShort = h.batch_worker ? `x${h.batch_worker.avg_batch_size}` : '';
+            latestHealthSuffix = [gpuShort, batchShort].filter(Boolean).join(' ');
+            if (latestHealthSuffix) latestHealthSuffix = ' • ' + latestHealthSuffix;
+            const diskTxt = h.disk_free_mb != null ? `Диск ${(h.disk_free_mb / 1024).toFixed(1)} ГБ` : '';
+            const gpuFull = h.gpu_mem ? `VRAM ${h.gpu_mem.used_mb}/${h.gpu_mem.total_mb} МБ` : '';
+            meta.title = [h.server || 'waitress', gpuFull, batchShort ? `Батч ${batchShort}` : '', diskTxt, h.sqlite_wal ? 'SQLite WAL' : ''].filter(Boolean).join(' • ');
+        } catch (e) {}
+    }
+
+    initTelemetryStream();
+    setInterval(fetchAlerts, 2000);
+    setInterval(fetchHealth, 5000);
+    fetchAlerts();
+    fetchHealth();
+</script>
+</body>
+</html>

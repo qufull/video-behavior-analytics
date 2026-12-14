@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Runtime & data artifacts
+output/
+uploads/
+test_data/
+*.db
+*.db-shm
+*.db-wal
+
+# Pretrained YOLO weights (auto-downloaded by Ultralytics)
+yolov8*.pt
+
+# Word documents & local scratch
+*.docx
+*.log
+.DS_Store
+Thumbs.db
